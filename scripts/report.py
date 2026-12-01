@@ -12,7 +12,7 @@ def render(data):
     groups = collections.Counter((r["phase"], r["status"]) for r in rows)
     table = "".join("<tr><td>{}</td><td>{}</td><td>{}</td></tr>".format(html.escape(str(phase)), status, count)
                     for (phase, status), count in groups.items())
-    passed = all(r["passed"] for r in rows)
+    passed = bool(rows) and all(r["passed"] for r in rows)
     return """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>ContextFence 本地实验报告</title><style>
 body{font:16px/1.6 system-ui,sans-serif;margin:0;background:#101923;color:#dfe8f0}main{max-width:960px;margin:40px auto;padding:24px}
@@ -31,13 +31,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", nargs="?", default="artifacts/local/demo.json")
     parser.add_argument("--output", default="artifacts/local/report.html")
+    parser.add_argument("--fail-on-assertion", action="store_true",
+                        help="return status 1 for failed or missing observations after writing the report")
     args = parser.parse_args()
     data = json.loads(pathlib.Path(args.input).read_text(encoding="utf-8"))
     output = pathlib.Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(render(data), encoding="utf-8")
     print("Report: " + str(output))
+    if args.fail_on_assertion:
+        rows = data["observations"]
+        return 0 if rows and all(r["passed"] for r in rows) else 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

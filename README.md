@@ -189,3 +189,5 @@ Two API instances share one PostgreSQL. HAProxy, the database, and the Docker ho
 - [Historical two-instance report (2026-09-29)](docs/reports/report.html)
 
 Java 21 · Spring Boot 4.1.1 · Spring Security/JDBC · PostgreSQL 17 · Flyway · Caffeine · JUnit 5 · Testcontainers
+
+Add `--fail-on-assertion` to `python scripts/report.py` in CI to archive the HTML report and return status 1 for failed assertions or an empty observation set.
