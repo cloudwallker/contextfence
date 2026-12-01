@@ -189,3 +189,5 @@ bench 于 10:17 UTC 的最终交接通过：专属调度器已停止，运行容
 - [历史双实例实验报告（2026-09-29）](docs/reports/report.html)
 
 Java 21 · Spring Boot 4.1.1 · Spring Security/JDBC · PostgreSQL 17 · Flyway · Caffeine · JUnit 5 · Testcontainers
+
+在 CI 中运行 `python scripts/report.py --fail-on-assertion`，断言失败或没有观测样本时退出码为 1，仍可查阅生成的 HTML 报告。
