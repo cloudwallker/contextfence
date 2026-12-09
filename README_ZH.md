@@ -195,3 +195,5 @@ Java 21 · Spring Boot 4.1.1 · Spring Security/JDBC · PostgreSQL 17 · Flyway 
 ```sh
 python scripts/report.py docs/reports/demo.json
 ```
+
+在 CI 中运行 `python scripts/report.py --fail-on-assertion`，断言失败或没有观测样本时退出码为 1，仍可查阅生成的 HTML 报告。

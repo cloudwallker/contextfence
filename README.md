@@ -195,3 +195,5 @@ The offline HTML report displays observed denials over actual post-revocation re
 ```sh
 python scripts/report.py docs/reports/demo.json
 ```
+
+Add `--fail-on-assertion` to `python scripts/report.py` in CI to archive the HTML report and return status 1 for failed assertions or an empty observation set.

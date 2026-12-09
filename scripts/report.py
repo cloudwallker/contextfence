@@ -32,13 +32,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", nargs="?", default="artifacts/local/demo.json")
     parser.add_argument("--output", default="artifacts/local/report.html")
+    parser.add_argument("--fail-on-assertion", action="store_true",
+                        help="return status 1 for failed or missing observations after writing the report")
     args = parser.parse_args()
     data = json.loads(pathlib.Path(args.input).read_text(encoding="utf-8"))
     output = pathlib.Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(render(data), encoding="utf-8")
     print("Report: " + str(output))
+    if args.fail_on_assertion:
+        rows = data["observations"]
+        return 0 if rows and all(r["passed"] for r in rows) else 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
