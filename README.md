@@ -189,3 +189,9 @@ Two API instances share one PostgreSQL. HAProxy, the database, and the Docker ho
 - [Historical two-instance report (2026-09-29)](docs/reports/report.html)
 
 Java 21 · Spring Boot 4.1.1 · Spring Security/JDBC · PostgreSQL 17 · Flyway · Caffeine · JUnit 5 · Testcontainers
+
+The offline HTML report displays observed denials over actual post-revocation requests and gives empty experiments a distinct status.
+
+```sh
+python scripts/report.py docs/reports/demo.json
+```
