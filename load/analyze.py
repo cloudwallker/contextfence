@@ -27,10 +27,17 @@ def summarize(paths, measure_seconds, planned_rps, phase='measure'):
     by_operation = collections.defaultdict(list)
     operations = collections.Counter(); issued = 0; dropped = 0; vus = []; max_vus = []
     valid_categories = {'success','expected_denial','unexpected_failure','unsafe_allow','timeout','transport_failure','client_failure'}
+    seen_files = set()
     for path in paths:
+        path = pathlib.Path(path)
+        info = path.stat()
+        identity = (info.st_dev, info.st_ino) if info.st_ino else path.resolve()
+        if identity in seen_files:
+            raise EvidenceError('Duplicate raw load evidence file')
+        seen_files.add(identity)
         started_by_operation = collections.Counter(); issued_by_operation = collections.Counter()
         completed_by_operation = collections.Counter()
-        with pathlib.Path(path).open(encoding='utf-8') as stream:
+        with path.open(encoding='utf-8') as stream:
             for line in stream:
                 if not line.strip(): continue
                 try:
@@ -43,8 +50,11 @@ def summarize(paths, measure_seconds, planned_rps, phase='measure'):
                                 or value < 0 or value != int(value)):
                             raise ValueError()
                         dropped += value
-                    elif metric == 'vus': vus.append(value)
-                    elif metric == 'vus_max': max_vus.append(value)
+                    elif metric in ('vus', 'vus_max'):
+                        if (type(value) not in (int, float) or not math.isfinite(value)
+                                or value < 0 or value != int(value)):
+                            raise ValueError()
+                        (vus if metric == 'vus' else max_vus).append(int(value))
                     elif (metric == 'cf_business_started' or
                           (metric == 'http_reqs' and tags.get('traffic') == 'business')) and tags.get('phase') == phase:
                         operation = tags['operation']

@@ -165,6 +165,31 @@ class RawAnalysisTest(unittest.TestCase):
                 stream.write(self.point('http_reqs',1,dict(tags,traffic='business',name=operation,scenario=phase)))
                 stream.write(self.point('cf_e2e_ms',value,dict(tags,category=category,issued='1')))
 
+    def test_same_input_cannot_inflate_throughput(self):
+        analyze = module(self, 'load.analyze')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / 'samples.jsonl'
+            self.raw(path, [1])
+            self.assertFalse(analyze.summarize([path], 1, 2)['capacity_eligible'])
+            with self.assertRaisesRegex(analyze.EvidenceError, 'Duplicate'):
+                analyze.summarize([path, str(path)], 1, 2)
+            other = path.with_name('independent.jsonl')
+            self.raw(other, [1])
+            self.assertTrue(analyze.summarize([path, other], 1, 2)['capacity_eligible'])
+
+    def test_vu_gauges_must_be_finite_nonnegative_counts(self):
+        analyze = module(self, 'load.analyze')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / 'samples.jsonl'
+            for metric in ('vus', 'vus_max'):
+                for value in (True, -1, 1.5, float('nan'), '4'):
+                    self.raw(path, [1])
+                    with path.open('a', encoding='utf-8') as stream:
+                        point = {'type': 'Point', 'metric': metric, 'data': {'value': value}}
+                        stream.write(json.dumps(point) + '\n')
+                    with self.assertRaises(analyze.EvidenceError):
+                        analyze.summarize([path], 1, 1)
+
     def test_operation_tails_keep_timeouts_and_reject_boolean_timings(self):
         analyze = module(self, 'load.analyze')
         with tempfile.TemporaryDirectory() as tmp:
