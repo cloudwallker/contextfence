@@ -165,6 +165,23 @@ class RawAnalysisTest(unittest.TestCase):
                 stream.write(self.point('http_reqs',1,dict(tags,traffic='business',name=operation,scenario=phase)))
                 stream.write(self.point('cf_e2e_ms',value,dict(tags,category=category,issued='1')))
 
+    def test_capacity_gate_writes_report_and_preserves_vu_peaks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / 'samples.jsonl'
+            output = path.with_suffix('.json')
+            self.raw(path, [8])
+            with path.open('a', encoding='utf-8') as samples:
+                for value in (3, 9, 1):
+                    samples.write(self.point('vus', value, {}))
+            cmd = [sys.executable, str(ROOT / 'load/analyze.py'), str(path),
+                   '--output', str(output), '--seconds', '1', '--require-capacity', '--rps']
+            for rps, code in [('2', 1), ('1', 0)]:
+                self.assertEqual(subprocess.run(cmd + [rps], capture_output=True).returncode, code)
+                report = json.loads(output.read_text(encoding='utf-8'))
+                self.assertEqual(report['capacity_eligible'], code == 0)
+                self.assertEqual(report['peak_vus'], 9)
+                self.assertIsNone(report['allocated_vus_max'])
+
     def test_same_input_cannot_inflate_throughput(self):
         analyze = module(self, 'load.analyze')
         with tempfile.TemporaryDirectory() as tmp:

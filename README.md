@@ -201,3 +201,5 @@ Add `--fail-on-assertion` to `python scripts/report.py` in CI to archive the HTM
 Inspect `operation_latency_ms` in the load analysis report to compare reads and writes. Each percentile uses original issued requests, including timeouts. Boolean timing and request counter values are rejected.
 
 Load analysis rejects repeated input files to avoid double-counting requests. Independent client files can still contain identical samples. Virtual user counts must be finite, nonnegative integers.
+
+Append `--require-capacity` to `load/analyze.py` to return exit code 1 when a valid run fails the existing capacity criteria. The analyzer writes the report first. A malformed input still fails without a new report.
