@@ -24,6 +24,7 @@ def summarize(paths, measure_seconds, planned_rps, phase='measure'):
     if measure_seconds <= 0 or planned_rps <= 0:
         raise EvidenceError('Invalid measurement duration or arrival rate')
     latency = []; by_category = collections.defaultdict(list); categories = collections.Counter()
+    by_operation = collections.defaultdict(list)
     operations = collections.Counter(); issued = 0; dropped = 0; vus = []; max_vus = []
     valid_categories = {'success','expected_denial','unexpected_failure','unsafe_allow','timeout','transport_failure','client_failure'}
     for path in paths:
@@ -38,21 +39,23 @@ def summarize(paths, measure_seconds, planned_rps, phase='measure'):
                     metric = point.get('metric'); data = point['data']; tags = data.get('tags') or {}
                     value = data['value']
                     if metric == 'dropped_iterations' and tags.get('scenario',tags.get('phase')) == phase:
-                        if value < 0: raise ValueError()
+                        if (type(value) not in (int, float) or not math.isfinite(value)
+                                or value < 0 or value != int(value)):
+                            raise ValueError()
                         dropped += value
                     elif metric == 'vus': vus.append(value)
                     elif metric == 'vus_max': max_vus.append(value)
                     elif (metric == 'cf_business_started' or
                           (metric == 'http_reqs' and tags.get('traffic') == 'business')) and tags.get('phase') == phase:
                         operation = tags['operation']
-                        if (operation not in ('read','write') or not isinstance(value,(int,float)) or
+                        if (operation not in ('read','write') or type(value) not in (int,float) or
                             not math.isfinite(value) or value < 0 or value != int(value)):
                             raise ValueError()
                         counter = started_by_operation if metric == 'cf_business_started' else completed_by_operation
                         counter[operation] += value
                     elif metric == 'cf_e2e_ms' and tags.get('phase') == phase:
                         category = tags['category']
-                        if category not in valid_categories or not isinstance(value,(int,float)) or not math.isfinite(value) or value < 0:
+                        if category not in valid_categories or type(value) not in (int,float) or not math.isfinite(value) or value < 0:
                             raise ValueError()
                         operation = tags['operation']
                         if operation not in ('read','write') or tags['issued'] not in ('0','1'):
@@ -61,8 +64,9 @@ def summarize(paths, measure_seconds, planned_rps, phase='measure'):
                         if tags['issued'] == '1':
                             issued_by_operation[operation] += 1
                             issued += 1; latency.append(value); by_category[category].append(value)
+                            by_operation[operation].append(value)
                         elif category != 'client_failure': raise ValueError()
-                except (ValueError, KeyError, TypeError):
+                except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
                     raise EvidenceError('Malformed raw load evidence') from None
         # A killed final request must not disappear behind the arrival-rate tolerance or another raw file.
         if started_by_operation != issued_by_operation or completed_by_operation != issued_by_operation:
@@ -81,6 +85,7 @@ def summarize(paths, measure_seconds, planned_rps, phase='measure'):
             'categories':dict(sorted(categories.items())),'operations':dict(sorted(operations.items())),
             'unexpected_failure_rate':failures/sum(categories.values()),'unsafe_allow_count':categories['unsafe_allow'],
             'dropped_iterations':dropped,'client_limited':dropped>0 or categories['client_failure']>0,
+            'operation_latency_ms':{k:quantiles(v) for k,v in sorted(by_operation.items())},
             'latency_ms':quantiles(latency),'category_latency_ms':{k:quantiles(v) for k,v in sorted(by_category.items())},
             'success_latency_ms':quantiles(by_category['success']),
             'failure_latency_ms':quantiles([value for category,values in by_category.items()

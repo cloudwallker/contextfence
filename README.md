@@ -197,3 +197,5 @@ python scripts/report.py docs/reports/demo.json
 ```
 
 Add `--fail-on-assertion` to `python scripts/report.py` in CI to archive the HTML report and return status 1 for failed assertions or an empty observation set.
+
+Inspect `operation_latency_ms` in the load analysis report to compare reads and writes. Each percentile uses original issued requests, including timeouts. Boolean timing and request counter values are rejected.

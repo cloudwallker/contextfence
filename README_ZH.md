@@ -197,3 +197,5 @@ python scripts/report.py docs/reports/demo.json
 ```
 
 在 CI 中运行 `python scripts/report.py --fail-on-assertion`，断言失败或没有观测样本时退出码为 1，仍可查阅生成的 HTML 报告。
+
+压测报告新增 `operation_latency_ms`，可分别查看读写请求的延迟分位数。统计直接使用已发出请求的原始样本，保留超时记录，拒绝布尔类型的延迟和请求计数。

@@ -165,6 +165,21 @@ class RawAnalysisTest(unittest.TestCase):
                 stream.write(self.point('http_reqs',1,dict(tags,traffic='business',name=operation,scenario=phase)))
                 stream.write(self.point('cf_e2e_ms',value,dict(tags,category=category,issued='1')))
 
+    def test_operation_tails_keep_timeouts_and_reject_boolean_timings(self):
+        analyze = module(self, 'load.analyze')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / 'samples.jsonl'
+            self.raw(path, [1, 3])
+            self.raw(path, [50], operation='write', append=True)
+            self.raw(path, [900], operation='write', category='timeout', append=True)
+            report = analyze.summarize([path], 1, 4)
+            self.assertEqual(report['operation_latency_ms']['read']['p95'], 3)
+            self.assertEqual(report['operation_latency_ms']['write']['p95'], 900)
+            self.assertEqual(report['latency_ms']['p50'], 3)
+            self.raw(path, [True])
+            with self.assertRaises(analyze.EvidenceError):
+                analyze.summarize([path], 1, 1)
+
     def test_one_missing_end_sample_out_of_100_is_incomplete_and_raw_is_retained(self):
         analyze=module(self,'load.analyze')
         with tempfile.TemporaryDirectory() as directory:
